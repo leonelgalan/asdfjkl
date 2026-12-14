@@ -4,7 +4,7 @@
 [![npm Version](https://badge.fury.io/js/asdfjkl.svg)](https://www.npmjs.com/package/asdfjkl)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-Determines if text contains gibberish. Native ESM & CommonJS, built-in TypeScript types, and works in both Node.js and browsers.
+Determines if text contains gibberish. Zero runtime dependencies, native ESM & CommonJS, built-in TypeScript types, and works in both Node.js and browsers.
 
 Based on Rob Renaud's [Gibberish-Detector](https://github.com/rrenaud/Gibberish-Detector) (Python), inspired by the [PHP](https://github.com/buggedcom/Gibberish-Detector-PHP) and [Ruby](https://github.com/mchitten/gibberish_detector) ports.
 
@@ -56,9 +56,22 @@ npx asdfjkl --try "Hello World!"
 # Inputs starting with "-" need "--"
 npx asdfjkl -- -asdfjkl
 # Result for "-asdfjkl": true
+
+# Machine-readable JSON output ({ text, gibberish, score })
+npx asdfjkl --json "asdfjkl"
+# {"text":"asdfjkl","gibberish":true,"score":0.00462...}
+
+# Stream lines from stdin and exit 1 if any line is gibberish
+printf "Hello World!\nasdfjkl\n" | npx asdfjkl --stdin --json --exit-code
 ```
 
-The CLI prints the result and exits `0` for valid evaluations regardless of whether the text is gibberish (non-zero on invalid flags or conflicting arguments). Use `-V` / `--version` for the version and `-h` / `--help` for help.
+By default, the CLI prints `Result for "<text>": true|false` and exits `0` for valid evaluations (non-zero on invalid flags or conflicting arguments). Opt-in flags:
+
+- `--json`: prints one JSON object per input (`{ text, gibberish, score }`)
+- `--stdin`: reads lines from standard input and evaluates each line (never reads stdin unless passed)
+- `--exit-code`: exits with status `1` if any evaluated input is gibberish
+- `-V`, `--version`: prints the package version
+- `-h`, `--help`: prints usage help
 
 ## API
 

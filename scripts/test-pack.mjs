@@ -122,6 +122,9 @@ console.log('CJS OK')
     run(process.execPath, [cliEntry, 'Hello World!'], os.tmpdir()).trim(),
     'Result for "Hello World!": false',
   )
+  const jsonOut = JSON.parse(run(binPath, ['--json', 'asdfjkl'], os.tmpdir()))
+  assert.equal(jsonOut.gibberish, true)
+  assert.equal(typeof jsonOut.score, 'number')
 
   writeFileSync(
     path.join(consumerDir, 'check-esm.mts'),
@@ -152,9 +155,11 @@ export = { a, b, s, m, trained }
   writeFileSync(
     path.join(consumerDir, 'check-default.ts'),
     `import asdfjkl from 'asdfjkl'
+import { trainModel } from 'asdfjkl/train'
 const a: boolean = asdfjkl('asdfjkl')
 const b: boolean = asdfjkl('Hello World!')
-export { a, b }
+const trained = trainModel({ corpus: 'hello world', good: ['hello'], bad: ['zxqjv'] })
+export { a, b, trained }
 `,
   )
 
