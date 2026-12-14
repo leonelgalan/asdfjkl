@@ -1,5 +1,5 @@
+import fs from 'node:fs'
 import _ from 'lodash'
-import fs from 'fs'
 import modelData from './model.json'
 
 const encoding = 'utf8'
@@ -24,23 +24,25 @@ const readLines = (fileName) => {
   return _.compact(fs.readFileSync(fileName, encoding).split('\n'))
 }
 
-export function averageTransitionProbability (line, probabilityMatrix) {
-  let logaritmicProbability = 0
+export function averageTransitionProbability(line, probabilityMatrix) {
+  let logarithmicProbability = 0
   let transitionCount = 0
   ngram(2, line, (a, b) => {
-    logaritmicProbability += probabilityMatrix[pos[a]][pos[b]]
+    logarithmicProbability += probabilityMatrix[pos[a]][pos[b]]
     transitionCount += 1
   })
-  return Math.exp(logaritmicProbability / (transitionCount || 1))
+  return Math.exp(logarithmicProbability / (transitionCount || 1))
 }
 
-export function train (trainingFileName = defaultTrainingFileName) {
+export function train(trainingFileName = defaultTrainingFileName) {
   const k = acceptedChars.length
   const matrix = [...Array(k)].map(() => [...Array(k)].map(() => 10))
 
   const lines = readLines(trainingFileName)
   lines.forEach((line) => {
-    ngram(2, line, (a, b) => { matrix[pos[a]][pos[b]] += 1 })
+    ngram(2, line, (a, b) => {
+      matrix[pos[a]][pos[b]] += 1
+    })
   })
 
   matrix.forEach((row, i) => {
@@ -50,8 +52,12 @@ export function train (trainingFileName = defaultTrainingFileName) {
     })
   })
 
-  const good = _.map(readLines('./data/good.txt'), (line) => averageTransitionProbability(line, matrix))
-  const bad = _.map(readLines('./data/bad.txt'), (line) => averageTransitionProbability(line, matrix))
+  const good = _.map(readLines('./data/good.txt'), (line) =>
+    averageTransitionProbability(line, matrix),
+  )
+  const bad = _.map(readLines('./data/bad.txt'), (line) =>
+    averageTransitionProbability(line, matrix),
+  )
 
   console.assert(_.min(good) > _.max(bad), 'Good Model')
 
@@ -62,5 +68,7 @@ export function train (trainingFileName = defaultTrainingFileName) {
 }
 
 export default function (text) {
-  return averageTransitionProbability(text, modelData.matrix) <= modelData.threshold
+  return (
+    averageTransitionProbability(text, modelData.matrix) <= modelData.threshold
+  )
 }

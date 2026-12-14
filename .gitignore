@@ -1,2 +1,3 @@
 node_modules
 lib
+.paradev/config.local.toml

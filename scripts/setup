@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+if command -v mise >/dev/null 2>&1; then
+  mise trust --quiet "$ROOT_DIR/mise.toml" 2>/dev/null || mise trust "$ROOT_DIR/mise.toml"
+  mise install node pnpm
+  exec mise exec -- pnpm install --frozen-lockfile
+elif command -v pnpm >/dev/null 2>&1; then
+  exec pnpm install --frozen-lockfile
+else
+  echo "Error: neither 'mise' nor 'pnpm' was found in PATH." >&2
+  echo "Install mise (https://mise.jdx.dev) or pnpm (https://pnpm.io) and re-run ./scripts/setup." >&2
+  exit 1
+fi
