@@ -28,7 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `asdfjkl/train` subpath exporting pure `trainModel({ corpus, good, bad })` with strict input and calibration validation.
 - Positional CLI argument (`asdfjkl "Hello World!"`) and proper `--try ""` handling while preserving `-V` / `--version`.
 - Comprehensive `node:test` unit/CLI test suite and packed-tarball smoke test (`pnpm run test:pack`).
-- Split GitHub Actions release workflow publishing verified tarballs via npm Trusted Publishing (OIDC) with provenance.
+- Split GitHub Actions release workflow staging verified tarballs via npm Trusted Publishing (`npm stage publish` + OIDC provenance, 2FA-gated approval).
 
 ### Fixed
 

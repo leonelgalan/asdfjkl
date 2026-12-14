@@ -69,10 +69,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: release-tarball
-      - name: Publish to npm via Trusted Publishing (OIDC)
+      - name: Stage package on npm via Trusted Publishing (OIDC)
         run: |
           if [ "${{ github.event.release.prerelease }}" = "true" ]; then
-            npm publish "${{ needs.build.outputs.tarball }}" --provenance --access public --tag next
+            npm stage publish "${{ needs.build.outputs.tarball }}" --provenance --access public --tag next
           else
-            npm publish "${{ needs.build.outputs.tarball }}" --provenance --access public
+            npm stage publish "${{ needs.build.outputs.tarball }}" --provenance --access public
           fi
