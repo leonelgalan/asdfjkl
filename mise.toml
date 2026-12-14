@@ -6,5 +6,5 @@ pnpm = "10"
 COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"
 
 [tasks.setup]
-description = "Install dependencies, compile library, and train model"
+description = "Install dependencies, train model, and build dist/"
 run = "pnpm install --frozen-lockfile"

@@ -4,7 +4,9 @@
 [![npm Version](https://badge.fury.io/js/asdfjkl.svg)](https://www.npmjs.com/package/asdfjkl)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-Determines if text contains gibberish. Based on Rob Renaud's [Gibberish-Detector](https://github.com/rrenaud/Gibberish-Detector) (Python), inspired by the [PHP](https://github.com/buggedcom/Gibberish-Detector-PHP) and [Ruby](https://github.com/mchitten/gibberish_detector) ports.
+Determines if text contains gibberish. Zero runtime dependencies, native ESM & CommonJS, built-in TypeScript types, and browser-compatible.
+
+Based on Rob Renaud's [Gibberish-Detector](https://github.com/rrenaud/Gibberish-Detector) (Python), inspired by the [PHP](https://github.com/buggedcom/Gibberish-Detector-PHP) and [Ruby](https://github.com/mchitten/gibberish_detector) ports.
 
 ## Installation
 
@@ -14,9 +16,11 @@ npm install asdfjkl
 pnpm add asdfjkl
 ```
 
+Requires Node.js 22+ (or any modern browser/bundler).
+
 ## Usage
 
-### Library
+### ESM / TypeScript
 
 ```js
 import asdfjkl from 'asdfjkl'
@@ -27,19 +31,75 @@ asdfjkl('Hello World!')
 // false
 ```
 
+### CommonJS
+
+```js
+const asdfjkl = require('asdfjkl')
+
+asdfjkl('asdfjkl')
+// true
+asdfjkl('Hello World!')
+// false
+```
+
 ### CLI
 
 ```bash
-npx asdfjkl --try "asdfjkl"
+npx asdfjkl "asdfjkl"
 # Result for "asdfjkl": true
 
 npx asdfjkl --try "Hello World!"
 # Result for "Hello World!": false
 ```
 
-## How it works
+## API
 
-The built-in model is trained from an English text corpus (`data/big.txt`, including _The Adventures of Sherlock Holmes_ and other Project Gutenberg texts) via `pnpm run compile` (which runs `./lib/cli.js --train` from a repository checkout). The resulting model stores the probability of transitioning from each character to the next, which is used to determine whether the tested text has natural character transitions. A deeper explanation can be found in the original [Gibberish-Detector README](https://github.com/rrenaud/Gibberish-Detector#how-it-works).
+### `asdfjkl(text)` / `isGibberish(text)`
+
+Returns `true` if `text` looks like gibberish, `false` otherwise. Throws a `TypeError` if `text` is not a string.
+
+```js
+import asdfjkl, { isGibberish } from 'asdfjkl'
+
+isGibberish('zxcvwerjasc') // true
+asdfjkl('The quick brown fox') // false
+```
+
+### `averageTransitionProbability(text, probabilityMatrix?)`
+
+Returns the geometric mean character-bigram transition probability for `text` (higher means more natural English). Defaults to the built-in `model.matrix`.
+
+```js
+import { averageTransitionProbability, model } from 'asdfjkl'
+
+averageTransitionProbability('Hello World!') // > model.threshold
+averageTransitionProbability('asdfjkl') // <= model.threshold
+```
+
+### `createDetector(model)` & `asdfjkl/train`
+
+Build a detector with your own corpus and calibration samples:
+
+```js
+import { createDetector } from 'asdfjkl'
+import { trainModel } from 'asdfjkl/train'
+
+const customModel = trainModel({
+  corpus: myCorpusText,
+  good: ['hello world', 'normal english sentence'],
+  bad: ['zxqjvkwp', 'qxzjvwkpm'],
+})
+
+const detect = createDetector(customModel)
+detect('zxqjvkwp') // true
+```
+
+## How it works & limitations
+
+The built-in model is trained from an English text corpus (`data/big.txt`, including _The Adventures of Sherlock Holmes_ and other Project Gutenberg texts) during `pnpm run build`. It computes a 27×27 Markov transition matrix over `a–z` and space, then chooses a threshold between known good and bad samples. See the original [Gibberish-Detector README](https://github.com/rrenaud/Gibberish-Detector#how-it-works) for background.
+
+- **English alphabet only:** Input is `NFKD`-normalized, lowercased, and filtered to `a–z` and spaces.
+- **Short or non-alphabetic input:** Strings with fewer than 2 accepted characters (such as `""`, `"a"`, `"1234"`, or emoji-only strings) have zero transitions and return `false`.
 
 ## Development
 
@@ -56,23 +116,24 @@ cd asdfjkl
 ./scripts/setup
 ```
 
-`./scripts/setup` trusts and installs `mise.toml` tools (when `mise` is available), runs `pnpm install --frozen-lockfile`, compiles `src/` into `lib/`, and trains `lib/model.json`.
+`./scripts/setup` trusts and installs `mise.toml` tools (when `mise` is available), runs `pnpm install --frozen-lockfile`, and runs `node scripts/build.mjs` (via `prepare`) to train the model and emit `dist/`.
 
 ### Common commands
 
 ```bash
-pnpm test            # Lint (Biome), compile + train model, and run Mocha tests
+pnpm test            # Lint (Biome), build dist/, and run node:test suite
+pnpm run test:pack   # Pack tarball and verify ESM, CJS, CLI, TS, and browser safety
 pnpm run lint        # Run Biome checks (lint + format + import sorting)
 pnpm run format      # Auto-fix formatting and safe Biome checks
-pnpm run compile     # Transpile src/ -> lib/ and retrain lib/model.json
-./lib/cli.js -t "asdfjkl"  # Test the built CLI locally
+pnpm run build       # Retrain model from data/ and emit dist/
+./dist/cli.mjs "asdfjkl"  # Test the built CLI locally
 ```
 
 If you use `mise`, you can also run `mise run setup`.
 
 ## Working with Git Worktrees
 
-Fresh worktrees do not carry gitignored build artifacts (`node_modules/` and `lib/`, including the trained `lib/model.json`), so each new worktree needs a quick bootstrap before running tests or the CLI. Because this repo uses `pnpm`, dependencies are hard-linked from pnpm's global store, making per-worktree installs fast and lightweight on disk.
+Fresh worktrees do not carry gitignored build artifacts (`node_modules/` and `dist/`), so each new worktree needs a quick bootstrap before running tests or the CLI. Because this repo uses `pnpm`, dependencies are hard-linked from pnpm's global store, making per-worktree installs fast and lightweight on disk.
 
 ```bash
 git worktree add ../asdfjkl-my-feature -b my-feature
@@ -81,8 +142,6 @@ cd ../asdfjkl-my-feature
 ```
 
 Any worktree manager or agent harness can run `./scripts/setup` as its post-create / install hook (it is idempotent and runs from the worktree root).
-
-- **Note on training paths:** Running `pnpm run compile` or `./lib/cli.js --train` directly resolves `./data/*` and `./lib/model.json` relative to the current working directory, so invoke them from the root of the worktree (`./scripts/setup` handles this automatically).
 
 ## License
 

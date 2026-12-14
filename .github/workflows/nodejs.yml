@@ -2,7 +2,7 @@ name: Node CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
 
 jobs:
@@ -21,7 +21,8 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
-      - name: Install, compile, lint, and test
+      - name: Install, lint, build, and test
         run: |
           pnpm install --frozen-lockfile
           pnpm test
+          pnpm run test:pack
