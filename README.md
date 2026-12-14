@@ -39,13 +39,13 @@ npx asdfjkl --try "Hello World!"
 
 ## How it works
 
-The built-in model is trained by feeding _The Adventures of Sherlock Holmes_ (`data/big.txt`) into the CLI: `asdfjkl --train`. The resulting model stores the probability of transitioning from each character to the next, which is used to determine whether the tested text has natural character transitions. A deeper explanation can be found in the original [Gibberish-Detector README](https://github.com/rrenaud/Gibberish-Detector#how-it-works).
+The built-in model is trained from an English text corpus (`data/big.txt`, including _The Adventures of Sherlock Holmes_ and other Project Gutenberg texts) via `pnpm run compile` (which runs `./lib/cli.js --train` from a repository checkout). The resulting model stores the probability of transitioning from each character to the next, which is used to determine whether the tested text has natural character transitions. A deeper explanation can be found in the original [Gibberish-Detector README](https://github.com/rrenaud/Gibberish-Detector#how-it-works).
 
 ## Development
 
 ### Prerequisites
 
-- [mise](https://mise.jdx.dev) (recommended — reads `mise.toml` to install the exact Node.js and pnpm versions)
+- [mise](https://mise.jdx.dev) (recommended — reads `mise.toml` to install the project's Node.js and pnpm versions)
 - Or Node.js 22+ and pnpm 10+ installed directly
 
 ### Quick start (fresh clone)
@@ -85,7 +85,7 @@ cd ../asdfjkl-my-feature
 Any worktree manager or agent harness can run `./scripts/setup` as its post-create / install hook (it is idempotent and runs from the worktree root).
 
 - **Paradev:** `.paradev/config.toml` is already wired to `./scripts/setup`, so new Paradev workspaces come up ready automatically. Put personal overrides in `.paradev/config.local.toml` (gitignored).
-- **Note on training paths:** `pnpm run compile` and `./lib/cli.js --train` resolve `./data/*` and `./lib/model.json` relative to the worktree root, so run them from the root of the worktree.
+- **Note on training paths:** Running `pnpm run compile` or `./lib/cli.js --train` directly resolves `./data/*` and `./lib/model.json` relative to the current working directory, so invoke them from the root of the worktree (`./scripts/setup` handles this automatically).
 
 ## License
 

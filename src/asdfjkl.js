@@ -25,13 +25,13 @@ const readLines = (fileName) => {
 }
 
 export function averageTransitionProbability(line, probabilityMatrix) {
-  let logaritmicProbability = 0
+  let logarithmicProbability = 0
   let transitionCount = 0
   ngram(2, line, (a, b) => {
-    logaritmicProbability += probabilityMatrix[pos[a]][pos[b]]
+    logarithmicProbability += probabilityMatrix[pos[a]][pos[b]]
     transitionCount += 1
   })
-  return Math.exp(logaritmicProbability / (transitionCount || 1))
+  return Math.exp(logarithmicProbability / (transitionCount || 1))
 }
 
 export function train(trainingFileName = defaultTrainingFileName) {
