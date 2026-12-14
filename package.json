@@ -1,22 +1,60 @@
 {
   "name": "asdfjkl",
-  "version": "0.0.7",
+  "version": "1.0.0",
   "description": "Determines if text contains gibberish.",
-  "main": "lib/asdfjkl.js",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./train": {
+      "import": {
+        "types": "./dist/train.d.mts",
+        "default": "./dist/train.mjs"
+      },
+      "require": {
+        "types": "./dist/train.d.cts",
+        "default": "./dist/train.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "asdfjkl": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "packageManager": "pnpm@10.34.10",
   "scripts": {
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "pnpm run lint && pnpm run compile && mocha --require @babel/register",
-    "compile": "babel -d lib/ src/ && echo '{}' > lib/model.json && chmod +x lib/cli.js && lib/cli.js --train",
-    "prepare": "pnpm run compile"
+    "typecheck": "tsc --noEmit",
+    "train": "node scripts/train-model.ts",
+    "build": "pnpm run train && tsdown",
+    "test": "pnpm run lint && pnpm run build && pnpm run typecheck && node --test test/*.test.mjs",
+    "test:pack": "node scripts/test-pack.mjs",
+    "prepare": "node scripts/train-model.ts && tsdown"
   },
-  "bin": {
-    "asdfjkl": "lib/cli.js"
-  },
-  "files": [
-    "lib"
-  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/leonelgalan/asdfjkl.git"
@@ -27,22 +65,23 @@
   "homepage": "https://github.com/leonelgalan/asdfjkl#readme",
   "keywords": [
     "gibberish",
+    "gibberish-detector",
+    "markov",
+    "text-validation",
     "lorem",
     "ipsum",
-    "language"
+    "language",
+    "cli"
   ],
   "author": "Leonel Galán <leonelgalan@gmail.com>",
   "license": "MIT",
-  "devDependencies": {
-    "@babel/cli": "^7.29.0",
-    "@babel/core": "^7.29.0",
-    "@babel/preset-env": "^7.29.0",
-    "@babel/register": "^7.29.0",
-    "@biomejs/biome": "^2.6.11",
-    "mocha": "^10.8.2"
-  },
   "dependencies": {
-    "commander": "^9.5.0",
-    "lodash": "^4.18.1"
+    "commander": "^15.1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^22.0.0",
+    "tsdown": "^0.23.10",
+    "typescript": "^5.8.0"
   }
 }
