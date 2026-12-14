@@ -4,7 +4,7 @@
 [![npm Version](https://badge.fury.io/js/asdfjkl.svg)](https://www.npmjs.com/package/asdfjkl)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-Determines if text contains gibberish. Zero runtime dependencies, native ESM & CommonJS, built-in TypeScript types, and browser-compatible.
+Determines if text contains gibberish. Written in TypeScript with native ESM & CommonJS exports, built-in types, and a browser-compatible detector (no `lodash` or `core-js`).
 
 Based on Rob Renaud's [Gibberish-Detector](https://github.com/rrenaud/Gibberish-Detector) (Python), inspired by the [PHP](https://github.com/buggedcom/Gibberish-Detector-PHP) and [Ruby](https://github.com/mchitten/gibberish_detector) ports.
 
@@ -78,17 +78,20 @@ averageTransitionProbability('asdfjkl') // <= model.threshold
 
 ### `createDetector(model)` & `asdfjkl/train`
 
-Build a detector with your own corpus and calibration samples:
+Build a detector with your own corpus and calibration samples (in Node or the browser) and optionally serialize the resulting JSON model:
 
-```js
+```ts
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createDetector } from 'asdfjkl'
 import { trainModel } from 'asdfjkl/train'
 
 const customModel = trainModel({
-  corpus: myCorpusText,
+  corpus: readFileSync('./my-corpus.txt', 'utf8'),
   good: ['hello world', 'normal english sentence'],
   bad: ['zxqjvkwp', 'qxzjvwkpm'],
 })
+
+writeFileSync('./my-model.json', JSON.stringify(customModel))
 
 const detect = createDetector(customModel)
 detect('zxqjvkwp') // true
@@ -116,16 +119,18 @@ cd asdfjkl
 ./scripts/setup
 ```
 
-`./scripts/setup` trusts and installs `mise.toml` tools (when `mise` is available), runs `pnpm install --frozen-lockfile`, and runs `node scripts/build.mjs` (via `prepare`) to train the model and emit `dist/`.
+`./scripts/setup` trusts and installs `mise.toml` tools (when `mise` is available), runs `pnpm install --frozen-lockfile`, and runs the `prepare` hook (`scripts/train-model.ts` + `tsdown`) to train the model and emit `dist/`.
 
 ### Common commands
 
 ```bash
-pnpm test            # Lint (Biome), build dist/, and run node:test suite
+pnpm test            # Lint (Biome), train + build dist/, typecheck (tsc), and run node:test suite
 pnpm run test:pack   # Pack tarball and verify ESM, CJS, CLI, TS, and browser safety
 pnpm run lint        # Run Biome checks (lint + format + import sorting)
 pnpm run format      # Auto-fix formatting and safe Biome checks
-pnpm run build       # Retrain model from data/ and emit dist/
+pnpm run typecheck   # Run strict TypeScript checking (tsc --noEmit)
+pnpm run train       # Retrain src/model.generated.ts from data/
+pnpm run build       # Retrain model and bundle dist/ with tsdown
 ./dist/cli.mjs "asdfjkl"  # Test the built CLI locally
 ```
 

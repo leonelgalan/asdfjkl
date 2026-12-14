@@ -42,10 +42,12 @@
   "scripts": {
     "lint": "biome check .",
     "format": "biome check --write .",
-    "build": "node scripts/build.mjs",
-    "test": "pnpm run lint && pnpm run build && node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "train": "node scripts/train-model.ts",
+    "build": "pnpm run train && tsdown",
+    "test": "pnpm run lint && pnpm run build && pnpm run typecheck && node --test test/*.test.mjs",
     "test:pack": "node scripts/test-pack.mjs",
-    "prepare": "node scripts/build.mjs"
+    "prepare": "node scripts/train-model.ts && tsdown"
   },
   "repository": {
     "type": "git",
@@ -67,8 +69,13 @@
   ],
   "author": "Leonel Galán <leonelgalan@gmail.com>",
   "license": "MIT",
+  "dependencies": {
+    "commander": "^15.1.0"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@types/node": "^22.0.0",
+    "tsdown": "^0.23.10",
     "typescript": "^5.8.0"
   }
 }

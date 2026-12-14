@@ -2,15 +2,22 @@ import {
   ACCEPTED_CHARS,
   averageTransitionProbability,
   CHAR_POS,
+  type GibberishModel,
   normalize,
-} from './core.js'
+} from './core.ts'
 
 // Laplace smoothing prior per bigram cell to avoid log(0) on unseen transitions.
 const SMOOTHING_PRIOR = 10
 
-function toNonEmptyLines(input) {
+export interface TrainModelOptions {
+  corpus: string | readonly string[]
+  good: string | readonly string[]
+  bad: string | readonly string[]
+}
+
+function toNonEmptyLines(input: string | readonly string[]): string[] {
   const raw = Array.isArray(input) ? input : String(input).split(/\r?\n/)
-  const lines = []
+  const lines: string[] = []
   for (const line of raw) {
     if (typeof line === 'string' && line.length > 0) {
       lines.push(line)
@@ -19,7 +26,11 @@ function toNonEmptyLines(input) {
   return lines
 }
 
-export function trainModel({ corpus, good, bad }) {
+export function trainModel({
+  corpus,
+  good,
+  bad,
+}: TrainModelOptions): GibberishModel {
   const corpusLines = toNonEmptyLines(corpus)
   const goodLines = toNonEmptyLines(good)
   const badLines = toNonEmptyLines(bad)
@@ -39,8 +50,8 @@ export function trainModel({ corpus, good, bad }) {
   }
 
   const size = ACCEPTED_CHARS.length
-  const matrix = Array.from({ length: size }, () =>
-    Array(size).fill(SMOOTHING_PRIOR),
+  const matrix: number[][] = Array.from({ length: size }, () =>
+    Array<number>(size).fill(SMOOTHING_PRIOR),
   )
 
   for (const line of corpusLines) {

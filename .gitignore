@@ -1,4 +1,5 @@
 node_modules
 dist
 lib
+src/model.generated.ts
 .paradev/config.local.toml
