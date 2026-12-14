@@ -16,19 +16,22 @@ const ROOT_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
 )
-const TSC_BIN = path.join(ROOT_DIR, 'node_modules/.bin/tsc')
+const TSC_JS = path.join(ROOT_DIR, 'node_modules/typescript/bin/tsc')
+const IS_WIN = process.platform === 'win32'
+const NPM_CMD = IS_WIN ? 'npm.cmd' : 'npm'
 const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'asdfjkl-pack-test-'))
 
 function run(cmd, args, cwd) {
   return execFileSync(cmd, args, {
     cwd,
     encoding: 'utf8',
+    shell: IS_WIN && cmd.endsWith('.cmd'),
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 }
 
 try {
-  // 1. Verify library modules (everything except cli.mjs) have zero Node built-in imports.
+  // Verify library modules (everything except cli.mjs) stay browser-safe.
   for (const file of readdirSync(path.join(ROOT_DIR, 'dist'))) {
     if (file === 'cli.mjs' || !/\.(mjs|cjs)$/.test(file)) continue
     const content = readFileSync(path.join(ROOT_DIR, 'dist', file), 'utf8')
@@ -39,10 +42,9 @@ try {
     )
   }
 
-  // 2. Pack tarball into an isolated directory and install into a consumer project.
   const packDir = path.join(tmpDir, 'pack')
   mkdirSync(packDir, { recursive: true })
-  run('npm', ['pack', '--pack-destination', packDir], ROOT_DIR)
+  run(NPM_CMD, ['pack', '--pack-destination', packDir], ROOT_DIR)
   const tarballName = readdirSync(packDir).find((file) => file.endsWith('.tgz'))
   assert.ok(tarballName, 'Expected npm pack to produce a .tgz tarball')
   const tarball = path.join(packDir, tarballName)
@@ -57,9 +59,8 @@ try {
       2,
     ),
   )
-  run('npm', ['install', '--no-audit', '--no-fund', tarball], consumerDir)
+  run(NPM_CMD, ['install', '--no-audit', '--no-fund', tarball], consumerDir)
 
-  // 3. Test exact README Usage snippet in native Node ESM.
   const esmOut = run(
     process.execPath,
     [
@@ -84,7 +85,6 @@ console.log('ESM OK')
   ).trim()
   assert.equal(esmOut, 'ESM OK')
 
-  // 4. Test native Node CJS (callable directly + .default migration alias).
   const cjsOut = run(
     process.execPath,
     [
@@ -108,18 +108,21 @@ console.log('CJS OK')
   ).trim()
   assert.equal(cjsOut, 'CJS OK')
 
-  // 5. Test installed CLI binary from a foreign CWD.
-  const binPath = path.join(consumerDir, 'node_modules/.bin/asdfjkl')
+  const cliEntry = path.join(consumerDir, 'node_modules/asdfjkl/dist/cli.mjs')
+  const binPath = path.join(
+    consumerDir,
+    'node_modules/.bin',
+    IS_WIN ? 'asdfjkl.cmd' : 'asdfjkl',
+  )
   assert.equal(
     run(binPath, ['--try', 'asdfjkl'], os.tmpdir()).trim(),
     'Result for "asdfjkl": true',
   )
   assert.equal(
-    run(binPath, ['Hello World!'], os.tmpdir()).trim(),
+    run(process.execPath, [cliEntry, 'Hello World!'], os.tmpdir()).trim(),
     'Result for "Hello World!": false',
   )
 
-  // 6. Test TypeScript strict mode under NodeNext (ESM + CJS), Bundler, and CommonJS.
   writeFileSync(
     path.join(consumerDir, 'check-esm.mts'),
     `import asdfjkl, { isGibberish, averageTransitionProbability, createDetector, model, type GibberishModel } from 'asdfjkl'
@@ -156,8 +159,9 @@ export { a, b }
   )
 
   run(
-    TSC_BIN,
+    process.execPath,
     [
+      TSC_JS,
       '--noEmit',
       '--strict',
       '--module',
@@ -170,8 +174,9 @@ export { a, b }
     consumerDir,
   )
   run(
-    TSC_BIN,
+    process.execPath,
     [
+      TSC_JS,
       '--noEmit',
       '--strict',
       '--module',
@@ -183,8 +188,9 @@ export { a, b }
     consumerDir,
   )
   run(
-    TSC_BIN,
+    process.execPath,
     [
+      TSC_JS,
       '--noEmit',
       '--strict',
       '--module',

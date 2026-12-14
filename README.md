@@ -107,8 +107,9 @@ detect('zxqjvkwp') // true
 
 ## How it works & limitations
 
-The built-in model is trained from an English text corpus (`data/big.txt`, including _The Adventures of Sherlock Holmes_ and other Project Gutenberg texts) during `pnpm run build`. It computes a 27×27 Markov transition matrix over `a–z` and space, then chooses a threshold between known good and bad samples. See the original [Gibberish-Detector README](https://github.com/rrenaud/Gibberish-Detector#how-it-works) for background.
+The built-in model is trained from `data/big.txt` during `pnpm run build`. It computes a 27×27 Markov transition matrix over `a–z` and space, then chooses a threshold between known good and bad samples. See the original [Gibberish-Detector README](https://github.com/rrenaud/Gibberish-Detector#how-it-works) for background.
 
+- **Training corpus provenance (`data/big.txt`):** `data/big.txt` is Peter Norvig's [`big.txt`](https://norvig.com/big.txt) from [How to Write a Spelling Corrector](https://norvig.com/spell-correct.html) (inherited from Rob Renaud's `Gibberish-Detector`). It concatenates public-domain Project Gutenberg texts (beginning with _The Adventures of Sherlock Holmes_), Wiktionary word-frequency lists, and a short trailing Python snippet. The file itself carries no separate license header; it is used only at build time to compute the 27×27 statistical transition matrix and is not shipped in the published npm tarball.
 - **English alphabet only:** Input is `NFKD`-normalized, lowercased, and filtered to `a–z` and spaces.
 - **Short, numeric, or non-Latin input:** Strings with fewer than 2 accepted characters (such as `""`, `"a"`, `"1234"`, or emoji-only strings) and non-Latin scripts (such as Cyrillic or CJK, which reduce to spaces or empty strings) return `false`.
 - **Short English words & acronyms:** Because scoring relies on character bigrams, very short words or acronyms with uncommon letter pairs (such as `"ok"`, `"SQL"`, `"UX"`, `"hmm"`, or `"rhythm"`) can be flagged as gibberish, while some keyboard patterns with common pairs (such as `"qwerty"`) can pass.
@@ -121,49 +122,9 @@ The built-in model is trained from an English text corpus (`data/big.txt`, inclu
 - **Training moved:** the CLI `--train` flag and root `train()` export were removed; use `trainModel` from `asdfjkl/train` for custom models.
 - **Input validation & accented text:** non-string inputs now throw `TypeError`, and accented Latin text is `NFKD`-normalized before scoring.
 
-## Development
+## Contributing
 
-### Prerequisites
-
-- [mise](https://mise.jdx.dev) (recommended — reads `mise.toml` to install the project's Node.js and pnpm versions)
-- Or Node.js `>=22.18.0` and pnpm 10+ installed directly
-
-### Quick start (fresh clone)
-
-```bash
-git clone https://github.com/leonelgalan/asdfjkl.git
-cd asdfjkl
-./scripts/setup
-```
-
-`./scripts/setup` trusts and installs `mise.toml` tools (when `mise` is available), runs `pnpm install --frozen-lockfile`, and runs the `prepare` hook (`scripts/train-model.ts` + `tsdown`) to train the model and emit `dist/`.
-
-### Common commands
-
-```bash
-pnpm test            # Lint (Biome), train + build dist/, typecheck (tsc), and run node:test suite
-pnpm run test:pack   # Pack tarball and verify ESM, CJS, CLI, TS, and browser safety
-pnpm run lint        # Run Biome checks (lint + format + import sorting)
-pnpm run format      # Auto-fix formatting and safe Biome checks
-pnpm run typecheck   # Run strict TypeScript checking (tsc --noEmit)
-pnpm run train       # Retrain src/model.generated.ts from data/
-pnpm run build       # Retrain model and bundle dist/ with tsdown
-./dist/cli.mjs "asdfjkl"  # Test the built CLI locally
-```
-
-If you use `mise`, you can also run `mise run setup`.
-
-## Working with Git Worktrees
-
-Fresh worktrees do not carry gitignored build artifacts (`node_modules/`, `src/model.generated.ts`, and `dist/`), so each new worktree needs a quick bootstrap before running tests or the CLI. Because this repo uses `pnpm`, dependencies are hard-linked from pnpm's global store, making per-worktree installs fast and lightweight on disk.
-
-```bash
-git worktree add ../asdfjkl-my-feature -b my-feature
-cd ../asdfjkl-my-feature
-./scripts/setup
-```
-
-Any worktree manager or automation can run `./scripts/setup` as its post-create / install hook (it is idempotent and runs from the worktree root).
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup (`mise` + `pnpm`), Git worktree instructions, common scripts, and PR guidelines.
 
 ## License
 
