@@ -39,15 +39,13 @@ try {
     )
   }
 
-  // 2. Pack tarball and install into an isolated consumer directory.
-  const packJson = JSON.parse(
-    run(
-      'npm',
-      ['pack', '--json', '--ignore-scripts', '--pack-destination', tmpDir],
-      ROOT_DIR,
-    ),
-  )
-  const tarball = path.join(tmpDir, packJson[0].filename)
+  // 2. Pack tarball into an isolated directory and install into a consumer project.
+  const packDir = path.join(tmpDir, 'pack')
+  mkdirSync(packDir, { recursive: true })
+  run('npm', ['pack', '--pack-destination', packDir], ROOT_DIR)
+  const tarballName = readdirSync(packDir).find((file) => file.endsWith('.tgz'))
+  assert.ok(tarballName, 'Expected npm pack to produce a .tgz tarball')
+  const tarball = path.join(packDir, tarballName)
 
   const consumerDir = path.join(tmpDir, 'consumer')
   mkdirSync(consumerDir, { recursive: true })

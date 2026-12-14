@@ -25,11 +25,12 @@ jobs:
           node-version: 24.x
           cache: pnpm
       - name: Verify release tag matches package.json version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          TAG="${{ github.event.release.tag_name }}"
           VERSION="$(node -p "require('./package.json').version")"
-          if [ "$TAG" != "v$VERSION" ]; then
-            echo "Release tag ($TAG) does not match package.json version (v$VERSION)" >&2
+          if [ "$RELEASE_TAG" != "v$VERSION" ]; then
+            echo "Release tag ($RELEASE_TAG) does not match package.json version (v$VERSION)" >&2
             exit 1
           fi
       - name: Install and verify
@@ -42,13 +43,15 @@ jobs:
       - name: Pack verified tarball
         id: pack
         run: |
-          TARBALL="$(npm pack --json | node -e "const d = JSON.parse(require('node:fs').readFileSync(0, 'utf8')); console.log(d[0].filename)")"
+          mkdir -p .release-pack
+          npm pack --pack-destination .release-pack
+          TARBALL="$(basename .release-pack/*.tgz)"
           echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
       - name: Upload tarball artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-tarball
-          path: ${{ steps.pack.outputs.tarball }}
+          path: .release-pack/${{ steps.pack.outputs.tarball }}
           if-no-files-found: error
 
   publish:
@@ -70,9 +73,12 @@ jobs:
         with:
           name: release-tarball
       - name: Stage package on npm via Trusted Publishing (OIDC)
+        env:
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+          TARBALL: ${{ needs.build.outputs.tarball }}
         run: |
-          if [ "${{ github.event.release.prerelease }}" = "true" ]; then
-            npm stage publish "${{ needs.build.outputs.tarball }}" --provenance --access public --tag next
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            npm stage publish "$TARBALL" --provenance --access public --tag next
           else
-            npm stage publish "${{ needs.build.outputs.tarball }}" --provenance --access public
+            npm stage publish "$TARBALL" --provenance --access public
           fi
