@@ -15,7 +15,7 @@ const good = readFileSync(path.join(ROOT_DIR, 'data/good.txt'), 'utf8')
 const bad = readFileSync(path.join(ROOT_DIR, 'data/bad.txt'), 'utf8')
 
 const model = trainModel({ corpus, good, bad })
-const content = `import type { GibberishModel } from './core.ts'\n\nexport const model: GibberishModel = ${JSON.stringify(model)}\n`
+const content = `import { freezeModel, type GibberishModel } from './core.ts'\n\nexport const model: GibberishModel = freezeModel(${JSON.stringify(model)})\n`
 
 writeFileSync(TMP_FILE, content, 'utf8')
 renameSync(TMP_FILE, OUT_FILE)

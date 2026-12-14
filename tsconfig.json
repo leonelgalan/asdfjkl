@@ -10,10 +10,5 @@
     "isolatedModules": true,
     "allowImportingTsExtensions": true
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.cts",
-    "scripts/**/*.ts",
-    "tsdown.config.ts"
-  ]
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "tsdown.config.ts"]
 }

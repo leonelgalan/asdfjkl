@@ -13,15 +13,14 @@ const program = new Command()
 program
   .name('asdfjkl')
   .description('Determines if text contains gibberish.')
-  .version(pkg.version, '-v, --version', 'Show version number')
+  .version(pkg.version)
   .argument('[text]', 'Text to evaluate')
   .option('-t, --try <text>', 'Text to evaluate')
   .action((positional: string | undefined, options: { try?: string }) => {
     if (options.try !== undefined && positional !== undefined) {
-      console.error(
+      program.error(
         'Error: pass either --try <text> or a positional argument, not both.',
       )
-      process.exit(1)
     }
 
     const text = options.try ?? positional

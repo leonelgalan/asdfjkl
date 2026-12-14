@@ -29,6 +29,20 @@ describe('trainModel', () => {
     assert.equal(detect('zxqjvkwp'), true)
   })
 
+  it('throws TypeError for missing or non-string inputs', () => {
+    for (const invalid of [
+      null,
+      undefined,
+      {},
+      { corpus: 123, good, bad },
+      { corpus: [123], good, bad },
+      { corpus: sampleCorpus, good: null, bad },
+      { corpus: sampleCorpus, good, bad: 42 },
+    ]) {
+      assert.throws(() => trainModel(invalid), TypeError)
+    }
+  })
+
   it('rejects empty corpus or empty calibration samples', () => {
     assert.throws(() => trainModel({ corpus: '', good, bad }), /corpus/i)
     assert.throws(

@@ -4,7 +4,7 @@
   "description": "Determines if text contains gibberish.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "sideEffects": false,
   "main": "./dist/index.cjs",
@@ -30,14 +30,20 @@
         "types": "./dist/train.d.cts",
         "default": "./dist/train.cjs"
       }
-    }
+    },
+    "./package.json": "./package.json"
   },
   "bin": {
     "asdfjkl": "./dist/cli.mjs"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "packageManager": "pnpm@10.34.10",
   "scripts": {
     "lint": "biome check .",

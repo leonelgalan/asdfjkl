@@ -10,6 +10,50 @@ for (let i = 0; i < ACCEPTED_CHARS.length; i++) {
   CHAR_POS[ACCEPTED_CHARS[i]] = i
 }
 
+export function validateMatrix(
+  matrix: unknown,
+): asserts matrix is readonly (readonly number[])[] {
+  const size = ACCEPTED_CHARS.length
+  if (!Array.isArray(matrix) || matrix.length !== size) {
+    throw new TypeError(
+      `Invalid model matrix: expected a ${size}x${size} array of finite numbers`,
+    )
+  }
+  for (let i = 0; i < size; i++) {
+    const row = matrix[i]
+    if (!Array.isArray(row) || row.length !== size) {
+      throw new TypeError(
+        `Invalid model matrix: row ${i} must have length ${size}`,
+      )
+    }
+    for (let j = 0; j < size; j++) {
+      if (typeof row[j] !== 'number' || !Number.isFinite(row[j])) {
+        throw new TypeError(
+          `Invalid model matrix: non-finite value at [${i}][${j}]`,
+        )
+      }
+    }
+  }
+}
+
+export function freezeModel(model: GibberishModel): GibberishModel {
+  if (!model || typeof model !== 'object') {
+    throw new TypeError('Invalid model: expected { matrix, threshold }')
+  }
+  validateMatrix(model.matrix)
+  if (
+    typeof model.threshold !== 'number' ||
+    !Number.isFinite(model.threshold)
+  ) {
+    throw new TypeError('Invalid model threshold: expected a finite number')
+  }
+
+  const matrix = Object.freeze(
+    model.matrix.map((row) => Object.freeze([...row])),
+  )
+  return Object.freeze({ matrix, threshold: model.threshold })
+}
+
 export function normalize(text: string): string[] {
   if (typeof text !== 'string') {
     throw new TypeError(`Expected a string, got ${typeof text}`)
@@ -26,7 +70,7 @@ export function normalize(text: string): string[] {
   return filtered
 }
 
-export function averageTransitionProbability(
+export function computeAverageTransitionProbability(
   text: string,
   probabilityMatrix: readonly (readonly number[])[],
 ): number {
@@ -44,18 +88,23 @@ export function averageTransitionProbability(
   return Math.exp(logProbabilitySum / (transitionCount || 1))
 }
 
+export function averageTransitionProbability(
+  text: string,
+  probabilityMatrix: readonly (readonly number[])[],
+): number {
+  validateMatrix(probabilityMatrix)
+  return computeAverageTransitionProbability(text, probabilityMatrix)
+}
+
 export function createDetector(
   model: GibberishModel,
 ): (text: string) => boolean {
-  if (
-    !model ||
-    !Array.isArray(model.matrix) ||
-    typeof model.threshold !== 'number'
-  ) {
-    throw new TypeError('Invalid model: expected { matrix, threshold }')
-  }
+  const safeModel = freezeModel(model)
 
   return function asdfjkl(text: string): boolean {
-    return averageTransitionProbability(text, model.matrix) <= model.threshold
+    return (
+      computeAverageTransitionProbability(text, safeModel.matrix) <=
+      safeModel.threshold
+    )
   }
 }

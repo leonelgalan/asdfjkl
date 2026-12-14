@@ -4,7 +4,7 @@
 [![npm Version](https://badge.fury.io/js/asdfjkl.svg)](https://www.npmjs.com/package/asdfjkl)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-Determines if text contains gibberish. Written in TypeScript with native ESM & CommonJS exports, built-in types, and a browser-compatible detector (no `lodash` or `core-js`).
+Determines if text contains gibberish. Native ESM & CommonJS, built-in TypeScript types, and works in both Node.js and browsers.
 
 Based on Rob Renaud's [Gibberish-Detector](https://github.com/rrenaud/Gibberish-Detector) (Python), inspired by the [PHP](https://github.com/buggedcom/Gibberish-Detector-PHP) and [Ruby](https://github.com/mchitten/gibberish_detector) ports.
 
@@ -16,11 +16,11 @@ npm install asdfjkl
 pnpm add asdfjkl
 ```
 
-Requires Node.js 22+ (or any modern browser/bundler).
+Requires Node.js `>=22.18.0` (or any modern browser/bundler).
 
 ## Usage
 
-### ESM / TypeScript
+### ESM / TypeScript / Browsers
 
 ```js
 import asdfjkl from 'asdfjkl'
@@ -30,6 +30,8 @@ asdfjkl('asdfjkl')
 asdfjkl('Hello World!')
 // false
 ```
+
+_(If you use TypeScript with legacy `moduleResolution: "node10"` and `module: "CommonJS"`, enable `esModuleInterop: true` for default imports.)_
 
 ### CommonJS
 
@@ -50,7 +52,13 @@ npx asdfjkl "asdfjkl"
 
 npx asdfjkl --try "Hello World!"
 # Result for "Hello World!": false
+
+# Inputs starting with "-" need "--"
+npx asdfjkl -- -asdfjkl
+# Result for "-asdfjkl": true
 ```
+
+The CLI prints the result and exits `0` for valid evaluations regardless of whether the text is gibberish (non-zero on invalid flags or conflicting arguments). Use `-V` / `--version` for the version and `-h` / `--help` for help.
 
 ## API
 
@@ -102,14 +110,23 @@ detect('zxqjvkwp') // true
 The built-in model is trained from an English text corpus (`data/big.txt`, including _The Adventures of Sherlock Holmes_ and other Project Gutenberg texts) during `pnpm run build`. It computes a 27×27 Markov transition matrix over `a–z` and space, then chooses a threshold between known good and bad samples. See the original [Gibberish-Detector README](https://github.com/rrenaud/Gibberish-Detector#how-it-works) for background.
 
 - **English alphabet only:** Input is `NFKD`-normalized, lowercased, and filtered to `a–z` and spaces.
-- **Short or non-alphabetic input:** Strings with fewer than 2 accepted characters (such as `""`, `"a"`, `"1234"`, or emoji-only strings) have zero transitions and return `false`.
+- **Short, numeric, or non-Latin input:** Strings with fewer than 2 accepted characters (such as `""`, `"a"`, `"1234"`, or emoji-only strings) and non-Latin scripts (such as Cyrillic or CJK, which reduce to spaces or empty strings) return `false`.
+- **Short English words & acronyms:** Because scoring relies on character bigrams, very short words or acronyms with uncommon letter pairs (such as `"ok"`, `"SQL"`, `"UX"`, `"hmm"`, or `"rhythm"`) can be flagged as gibberish, while some keyboard patterns with common pairs (such as `"qwerty"`) can pass.
+
+## Migrating from 0.x
+
+- **Node.js `>=22.18.0`** is now required.
+- **Direct callable exports:** `import asdfjkl from 'asdfjkl'` and `const asdfjkl = require('asdfjkl')` are now directly callable (`require('asdfjkl').default` still works as a migration alias).
+- **Deep imports removed:** `asdfjkl/lib/*` is no longer exposed; import from `asdfjkl` or `asdfjkl/train`.
+- **Training moved:** the CLI `--train` flag and root `train()` export were removed; use `trainModel` from `asdfjkl/train` for custom models.
+- **Input validation & accented text:** non-string inputs now throw `TypeError`, and accented Latin text is `NFKD`-normalized before scoring.
 
 ## Development
 
 ### Prerequisites
 
 - [mise](https://mise.jdx.dev) (recommended — reads `mise.toml` to install the project's Node.js and pnpm versions)
-- Or Node.js 22+ and pnpm 10+ installed directly
+- Or Node.js `>=22.18.0` and pnpm 10+ installed directly
 
 ### Quick start (fresh clone)
 
@@ -138,7 +155,7 @@ If you use `mise`, you can also run `mise run setup`.
 
 ## Working with Git Worktrees
 
-Fresh worktrees do not carry gitignored build artifacts (`node_modules/` and `dist/`), so each new worktree needs a quick bootstrap before running tests or the CLI. Because this repo uses `pnpm`, dependencies are hard-linked from pnpm's global store, making per-worktree installs fast and lightweight on disk.
+Fresh worktrees do not carry gitignored build artifacts (`node_modules/`, `src/model.generated.ts`, and `dist/`), so each new worktree needs a quick bootstrap before running tests or the CLI. Because this repo uses `pnpm`, dependencies are hard-linked from pnpm's global store, making per-worktree installs fast and lightweight on disk.
 
 ```bash
 git worktree add ../asdfjkl-my-feature -b my-feature
@@ -146,7 +163,7 @@ cd ../asdfjkl-my-feature
 ./scripts/setup
 ```
 
-Any worktree manager or agent harness can run `./scripts/setup` as its post-create / install hook (it is idempotent and runs from the worktree root).
+Any worktree manager or automation can run `./scripts/setup` as its post-create / install hook (it is idempotent and runs from the worktree root).
 
 ## License
 

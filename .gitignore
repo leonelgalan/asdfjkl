@@ -1,5 +1,7 @@
 node_modules
 dist
-lib
+coverage
+*.tgz
 src/model.generated.ts
+src/model.generated.ts.*.tmp
 .paradev/config.local.toml

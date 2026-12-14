@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -39,15 +40,17 @@ try {
   }
 
   // 2. Pack tarball and install into an isolated consumer directory.
-  const packOut = run(
-    'npm',
-    ['pack', '--pack-destination', tmpDir],
-    ROOT_DIR,
-  ).trim()
-  const tarball = path.join(tmpDir, packOut.split('\n').pop().trim())
+  const packJson = JSON.parse(
+    run(
+      'npm',
+      ['pack', '--json', '--ignore-scripts', '--pack-destination', tmpDir],
+      ROOT_DIR,
+    ),
+  )
+  const tarball = path.join(tmpDir, packJson[0].filename)
 
   const consumerDir = path.join(tmpDir, 'consumer')
-  run('mkdir', ['-p', consumerDir], tmpDir)
+  mkdirSync(consumerDir, { recursive: true })
   writeFileSync(
     path.join(consumerDir, 'package.json'),
     JSON.stringify(
@@ -67,6 +70,7 @@ try {
       `
 import asdfjkl, { isGibberish, averageTransitionProbability } from 'asdfjkl'
 import { trainModel } from 'asdfjkl/train'
+import pkg from 'asdfjkl/package.json' with { type: 'json' }
 import assert from 'node:assert/strict'
 
 assert.equal(asdfjkl('asdfjkl'), true)
@@ -74,6 +78,7 @@ assert.equal(asdfjkl('Hello World!'), false)
 assert.equal(isGibberish('asdfjkl'), true)
 assert.ok(averageTransitionProbability('Hello World!') > averageTransitionProbability('asdfjkl'))
 assert.equal(typeof trainModel, 'function')
+assert.equal(pkg.name, 'asdfjkl')
 console.log('ESM OK')
 `,
     ],
@@ -89,6 +94,7 @@ console.log('ESM OK')
       `
 const asdfjkl = require('asdfjkl')
 const { trainModel } = require('asdfjkl/train')
+const pkg = require('asdfjkl/package.json')
 const assert = require('node:assert/strict')
 
 assert.equal(asdfjkl('asdfjkl'), true)
@@ -96,6 +102,7 @@ assert.equal(asdfjkl('Hello World!'), false)
 assert.equal(asdfjkl.default('asdfjkl'), true)
 assert.equal(asdfjkl.isGibberish('Hello World!'), false)
 assert.equal(typeof trainModel, 'function')
+assert.equal(pkg.name, 'asdfjkl')
 console.log('CJS OK')
 `,
     ],
@@ -117,14 +124,15 @@ console.log('CJS OK')
   // 6. Test TypeScript strict mode under NodeNext (ESM + CJS), Bundler, and CommonJS.
   writeFileSync(
     path.join(consumerDir, 'check-esm.mts'),
-    `import asdfjkl, { isGibberish, averageTransitionProbability, createDetector, model } from 'asdfjkl'
+    `import asdfjkl, { isGibberish, averageTransitionProbability, createDetector, model, type GibberishModel } from 'asdfjkl'
 import { trainModel } from 'asdfjkl/train'
 const a: boolean = asdfjkl('asdfjkl')
 const b: boolean = isGibberish('Hello World!')
 const s: number = averageTransitionProbability('Hello World!')
-const d = createDetector(model)
+const m: GibberishModel = model
+const d = createDetector(m)
 const c: boolean = d('test')
-const trained = trainModel({ corpus: 'hello world', good: ['hello'], bad: ['zxqjv'] })
+const trained: GibberishModel = trainModel({ corpus: 'hello world', good: ['hello'], bad: ['zxqjv'] })
 export { a, b, c, s, trained }
 `,
   )
@@ -135,8 +143,9 @@ import train = require('asdfjkl/train')
 const a: boolean = asdfjkl('asdfjkl')
 const b: boolean = asdfjkl.isGibberish('Hello World!')
 const s: number = asdfjkl.averageTransitionProbability('Hello World!')
-const trained = train.trainModel({ corpus: 'hello world', good: ['hello'], bad: ['zxqjv'] })
-export = { a, b, s, trained }
+const m: asdfjkl.GibberishModel = asdfjkl.model
+const trained: asdfjkl.GibberishModel = train.trainModel({ corpus: 'hello world', good: ['hello'], bad: ['zxqjv'] })
+export = { a, b, s, m, trained }
 `,
   )
   writeFileSync(

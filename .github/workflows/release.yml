@@ -6,26 +6,73 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tarball: ${{ steps.pack.outputs.tarball }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
       - name: Use Node.js 24.x
         uses: actions/setup-node@v4
         with:
           node-version: 24.x
-          registry-url: https://registry.npmjs.org
           cache: pnpm
-      - name: Install, verify, and publish
+      - name: Verify release tag matches package.json version
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "Release tag ($TAG) does not match package.json version (v$VERSION)" >&2
+            exit 1
+          fi
+      - name: Install and verify
         run: |
           pnpm install --frozen-lockfile
-          pnpm test
+          pnpm run lint
+          pnpm run typecheck
+          node --test test/*.test.mjs
           pnpm run test:pack
-          npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Pack verified tarball
+        id: pack
+        run: |
+          TARBALL="$(npm pack --json | node -e "const d = JSON.parse(require('node:fs').readFileSync(0, 'utf8')); console.log(d[0].filename)")"
+          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+      - name: Upload tarball artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-tarball
+          path: ${{ steps.pack.outputs.tarball }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+      - name: Download verified tarball
+        uses: actions/download-artifact@v4
+        with:
+          name: release-tarball
+      - name: Publish to npm via Trusted Publishing (OIDC)
+        run: |
+          if [ "${{ github.event.release.prerelease }}" = "true" ]; then
+            npm publish "${{ needs.build.outputs.tarball }}" --provenance --access public --tag next
+          else
+            npm publish "${{ needs.build.outputs.tarball }}" --provenance --access public
+          fi

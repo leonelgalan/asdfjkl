@@ -45,5 +45,16 @@ export default defineConfig([
     banner: {
       js: '#!/usr/bin/env node',
     },
+    plugins: [
+      {
+        name: 'externalize-index',
+        resolveId(source) {
+          if (source === './index.ts') {
+            return { id: './index.mjs', external: true }
+          }
+          return null
+        },
+      },
+    ],
   },
 ])

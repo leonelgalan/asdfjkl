@@ -1,26 +1,28 @@
 import {
-  averageTransitionProbability,
-  createDetector,
-  type GibberishModel,
-  isGibberish,
-  model,
+  type GibberishModel as CoreGibberishModel,
+  averageTransitionProbability as defaultAverageTransitionProbability,
+  createDetector as defaultCreateDetector,
+  isGibberish as defaultIsGibberish,
+  model as defaultModel,
 } from './index.ts'
 
-interface Asdfjkl {
-  (text: string): boolean
-  default: (text: string) => boolean
-  isGibberish: (text: string) => boolean
-  averageTransitionProbability: typeof averageTransitionProbability
-  createDetector: typeof createDetector
-  model: GibberishModel
+function asdfjkl(text: string): boolean {
+  return defaultIsGibberish(text)
 }
 
-const asdfjkl: Asdfjkl = Object.assign((text: string) => isGibberish(text), {
-  default: isGibberish,
-  isGibberish,
-  averageTransitionProbability,
-  createDetector,
-  model,
-})
+namespace asdfjkl {
+  export type GibberishModel = CoreGibberishModel
+  export const isGibberish = defaultIsGibberish
+  export const averageTransitionProbability =
+    defaultAverageTransitionProbability
+  export const createDetector = defaultCreateDetector
+  export const model = defaultModel
+}
+
+declare namespace asdfjkl {
+  export { asdfjkl as default }
+}
+
+Object.assign(asdfjkl, { default: asdfjkl })
 
 export default asdfjkl

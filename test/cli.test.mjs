@@ -41,6 +41,10 @@ describe('asdfjkl CLI', () => {
     const english = runCli(['Hello World!'])
     assert.equal(english.status, 0)
     assert.equal(english.stdout.trim(), 'Result for "Hello World!": false')
+
+    const leadingDash = runCli(['--', '-asdfjkl'])
+    assert.equal(leadingDash.status, 0)
+    assert.equal(leadingDash.stdout.trim(), 'Result for "-asdfjkl": true')
   })
 
   it('handles --try with an empty string instead of printing help', () => {
@@ -55,10 +59,12 @@ describe('asdfjkl CLI', () => {
     assert.ok(res.stdout.includes('\\u001b[31m'))
   })
 
-  it('prints version and help cleanly', () => {
-    const ver = runCli(['--version'])
-    assert.equal(ver.status, 0)
-    assert.equal(ver.stdout.trim(), pkg.version)
+  it('prints version (-V and --version) and help cleanly', () => {
+    for (const flag of ['-V', '--version']) {
+      const ver = runCli([flag])
+      assert.equal(ver.status, 0)
+      assert.equal(ver.stdout.trim(), pkg.version)
+    }
 
     const help = runCli(['--help'])
     assert.equal(help.status, 0)

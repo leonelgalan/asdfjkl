@@ -1,7 +1,7 @@
 import {
   ACCEPTED_CHARS,
-  averageTransitionProbability,
   CHAR_POS,
+  computeAverageTransitionProbability,
   type GibberishModel,
   normalize,
 } from './core.ts'
@@ -15,25 +15,40 @@ export interface TrainModelOptions {
   bad: string | readonly string[]
 }
 
-function toNonEmptyLines(input: string | readonly string[]): string[] {
-  const raw = Array.isArray(input) ? input : String(input).split(/\r?\n/)
+function toNonEmptyLines(input: unknown, fieldName: string): string[] {
+  let raw: readonly unknown[]
+  if (typeof input === 'string') {
+    raw = input.split(/\r?\n/)
+  } else if (Array.isArray(input)) {
+    raw = input
+  } else {
+    throw new TypeError(
+      `Expected "${fieldName}" to be a string or an array of strings`,
+    )
+  }
+
   const lines: string[] = []
   for (const line of raw) {
-    if (typeof line === 'string' && line.length > 0) {
+    if (typeof line !== 'string') {
+      throw new TypeError(
+        `Expected every entry in "${fieldName}" to be a string`,
+      )
+    }
+    if (line.length > 0) {
       lines.push(line)
     }
   }
   return lines
 }
 
-export function trainModel({
-  corpus,
-  good,
-  bad,
-}: TrainModelOptions): GibberishModel {
-  const corpusLines = toNonEmptyLines(corpus)
-  const goodLines = toNonEmptyLines(good)
-  const badLines = toNonEmptyLines(bad)
+export function trainModel(options: TrainModelOptions): GibberishModel {
+  if (!options || typeof options !== 'object') {
+    throw new TypeError('Expected options object with { corpus, good, bad }')
+  }
+
+  const corpusLines = toNonEmptyLines(options.corpus, 'corpus')
+  const goodLines = toNonEmptyLines(options.good, 'good')
+  const badLines = toNonEmptyLines(options.bad, 'bad')
 
   if (corpusLines.length === 0) {
     throw new Error('Training corpus must contain at least one non-empty line')
@@ -78,13 +93,13 @@ export function trainModel({
 
   let minGood = Number.POSITIVE_INFINITY
   for (const line of goodLines) {
-    const score = averageTransitionProbability(line, matrix)
+    const score = computeAverageTransitionProbability(line, matrix)
     if (score < minGood) minGood = score
   }
 
   let maxBad = Number.NEGATIVE_INFINITY
   for (const line of badLines) {
-    const score = averageTransitionProbability(line, matrix)
+    const score = computeAverageTransitionProbability(line, matrix)
     if (score > maxBad) maxBad = score
   }
 

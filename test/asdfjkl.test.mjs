@@ -50,12 +50,13 @@ describe('asdfjkl (ESM)', () => {
     )
   })
 
-  it('handles empty, single-character, and non-alphabetic strings without throwing', () => {
+  it('handles empty, single-character, non-alphabetic, and non-Latin strings without throwing', () => {
     for (const sample of ['', 'a', ' ', '123456', '!@#$%', '🙂🚀']) {
       assert.equal(asdfjkl(sample), false)
       assert.equal(averageTransitionProbability(sample), 1)
     }
     assert.equal(asdfjkl('   '), false)
+    assert.equal(asdfjkl('Привет мир как дела у тебя'), false)
   })
 
   it('throws TypeError for non-string input', () => {
@@ -65,8 +66,16 @@ describe('asdfjkl (ESM)', () => {
     }
   })
 
-  it('exposes a valid built-in model and default-matrix scorer', () => {
+  it('exposes a deeply frozen built-in model and default-matrix scorer', () => {
     assert.equal(model.matrix.length, 27)
+    assert.equal(Object.isFrozen(model), true)
+    assert.equal(Object.isFrozen(model.matrix), true)
+    assert.equal(Object.isFrozen(model.matrix[0]), true)
+    assert.throws(() => {
+      model.threshold = 1
+    }, TypeError)
+    assert.equal(asdfjkl('Hello World!'), false)
+
     for (const row of model.matrix) {
       assert.equal(row.length, 27)
       for (const value of row) {
@@ -80,16 +89,39 @@ describe('asdfjkl (ESM)', () => {
     )
   })
 
-  it('supports custom detectors via createDetector', () => {
+  it('validates custom models in createDetector and averageTransitionProbability', () => {
     const strict = createDetector({ matrix: model.matrix, threshold: 0.99 })
     assert.equal(strict('Hello World!'), true)
-    assert.throws(() => createDetector(null), TypeError)
+
+    const emptyRows = Array.from({ length: 27 }, () => [])
+    const badCell = model.matrix.map((row) => [...row])
+    badCell[0][0] = Number.NaN
+
+    for (const badModel of [
+      null,
+      undefined,
+      {},
+      { matrix: [[1]], threshold: 0.1 },
+      { matrix: emptyRows, threshold: 0.1 },
+      { matrix: badCell, threshold: 0.1 },
+      { matrix: model.matrix, threshold: Number.NaN },
+      { matrix: model.matrix, threshold: Number.POSITIVE_INFINITY },
+    ]) {
+      assert.throws(() => createDetector(badModel), TypeError)
+    }
+
+    assert.throws(() => averageTransitionProbability('Hello', [[1]]), TypeError)
+    assert.throws(
+      () => averageTransitionProbability('Hello', emptyRows),
+      TypeError,
+    )
   })
 })
 
 describe('asdfjkl (CJS parity)', () => {
-  it('is directly callable and exposes named & default aliases', () => {
+  it('is directly callable with preserved function name, frozen model, and aliases', () => {
     assert.equal(typeof asdfjklCjs, 'function')
+    assert.equal(asdfjklCjs.name, 'asdfjkl')
     assert.equal(asdfjklCjs('asdfjkl'), true)
     assert.equal(asdfjklCjs('Hello World!'), false)
     assert.equal(asdfjklCjs.default('asdfjkl'), true)
@@ -98,5 +130,7 @@ describe('asdfjkl (CJS parity)', () => {
       asdfjklCjs.averageTransitionProbability('Hello World!'),
       averageTransitionProbability('Hello World!'),
     )
+    assert.equal(Object.isFrozen(asdfjklCjs.model), true)
+    assert.deepEqual(asdfjklCjs.model, model)
   })
 })

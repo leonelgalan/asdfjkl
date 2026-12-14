@@ -1,7 +1,8 @@
 import {
-  averageTransitionProbability as computeAverageTransitionProbability,
+  computeAverageTransitionProbability,
   createDetector,
   type GibberishModel,
+  validateMatrix,
 } from './core.ts'
 import { model } from './model.generated.ts'
 
@@ -11,6 +12,9 @@ export function averageTransitionProbability(
   text: string,
   probabilityMatrix: readonly (readonly number[])[] = model.matrix,
 ): number {
+  if (probabilityMatrix !== model.matrix) {
+    validateMatrix(probabilityMatrix)
+  }
   return computeAverageTransitionProbability(text, probabilityMatrix)
 }
 
