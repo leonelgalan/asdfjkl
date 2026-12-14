@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Worktree-agnostic setup for fresh clones and git worktrees.
+# Ensures tool versions (via mise, if installed), installs dependencies,
+# compiles src/ -> lib/, and trains lib/model.json via pnpm's prepare hook.
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+if command -v mise >/dev/null 2>&1; then
+  mise trust --quiet "$ROOT_DIR/mise.toml" 2>/dev/null || mise trust "$ROOT_DIR/mise.toml"
+  mise install
+  exec mise exec -- pnpm install --frozen-lockfile
+elif command -v pnpm >/dev/null 2>&1; then
+  exec pnpm install --frozen-lockfile
+else
+  echo "Error: neither 'mise' nor 'pnpm' was found in PATH." >&2
+  echo "Install mise (https://mise.jdx.dev) or pnpm (https://pnpm.io) and re-run ./scripts/setup." >&2
+  exit 1
+fi

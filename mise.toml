@@ -1,0 +1,10 @@
+[tools]
+node = "24"
+pnpm = "10"
+
+[env]
+COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"
+
+[tasks.setup]
+description = "Install dependencies, compile library, and train model"
+run = "pnpm install --frozen-lockfile"

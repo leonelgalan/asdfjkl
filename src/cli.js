@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
-import asdfjkl, { train } from './asdfjkl'
 import program from 'commander'
 import pjson from '../package.json'
+import asdfjkl, { train } from './asdfjkl'
 
 program
   .version(pjson.version)
