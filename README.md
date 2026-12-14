@@ -74,8 +74,6 @@ If you use `mise`, you can also run `mise run setup`.
 
 Fresh worktrees do not carry gitignored build artifacts (`node_modules/` and `lib/`, including the trained `lib/model.json`), so each new worktree needs a quick bootstrap before running tests or the CLI. Because this repo uses `pnpm`, dependencies are hard-linked from pnpm's global store, making per-worktree installs fast and lightweight on disk.
 
-### Any Git worktree
-
 ```bash
 git worktree add ../asdfjkl-my-feature -b my-feature
 cd ../asdfjkl-my-feature
@@ -84,7 +82,6 @@ cd ../asdfjkl-my-feature
 
 Any worktree manager or agent harness can run `./scripts/setup` as its post-create / install hook (it is idempotent and runs from the worktree root).
 
-- **Paradev:** `.paradev/config.toml` is already wired to `./scripts/setup`, so new Paradev workspaces come up ready automatically. Put personal overrides in `.paradev/config.local.toml` (gitignored).
 - **Note on training paths:** Running `pnpm run compile` or `./lib/cli.js --train` directly resolves `./data/*` and `./lib/model.json` relative to the current working directory, so invoke them from the root of the worktree (`./scripts/setup` handles this automatically).
 
 ## License
