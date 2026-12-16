@@ -59,7 +59,7 @@ npx asdfjkl -- -asdfjkl
 
 # Machine-readable JSON output ({ text, gibberish, score })
 npx asdfjkl --json "asdfjkl"
-# {"text":"asdfjkl","gibberish":true,"score":0.00462...}
+# {"text":"asdfjkl","gibberish":true,"score":0.00251...}
 
 # Stream lines from stdin and exit 1 if any line is gibberish
 printf "Hello World!\nasdfjkl\n" | npx asdfjkl --stdin --json --exit-code
@@ -88,7 +88,7 @@ asdfjkl('The quick brown fox') // false
 
 ### `averageTransitionProbability(text, probabilityMatrix?)`
 
-Returns the geometric mean character-bigram transition probability for `text` (higher means more natural English). Defaults to the built-in `model.matrix`.
+Returns the geometric mean character-bigram transition probability for `text` (higher means more natural English). Defaults to the built-in `model.matrix`; a custom matrix must hold natural-log probabilities, as produced by `trainModel`.
 
 ```js
 import { averageTransitionProbability, model } from 'asdfjkl'
@@ -125,7 +125,7 @@ The built-in model is trained from `data/big.txt` during `pnpm run build`. It co
 - **Training corpus provenance (`data/big.txt`):** `data/big.txt` is Peter Norvig's [`big.txt`](https://norvig.com/big.txt) from [How to Write a Spelling Corrector](https://norvig.com/spell-correct.html) (inherited from Rob Renaud's `Gibberish-Detector`). It concatenates public-domain Project Gutenberg texts (beginning with _The Adventures of Sherlock Holmes_), Wiktionary word-frequency lists, and a short trailing Python snippet. The file itself carries no separate license header; it is used only at build time to compute the 27×27 statistical transition matrix and is not shipped in the published npm tarball.
 - **English alphabet only:** Input is `NFKD`-normalized, lowercased, and filtered to `a–z` and spaces.
 - **Short, numeric, or non-Latin input:** Strings with fewer than 2 accepted characters (such as `""`, `"a"`, `"1234"`, or emoji-only strings) and non-Latin scripts (such as Cyrillic or CJK, which reduce to spaces or empty strings) return `false`.
-- **Short English words & acronyms:** Because scoring relies on character bigrams, very short words or acronyms with uncommon letter pairs (such as `"ok"`, `"SQL"`, `"UX"`, `"hmm"`, or `"rhythm"`) can be flagged as gibberish, while some keyboard patterns with common pairs (such as `"qwerty"`) can pass.
+- **Short input:** Scores come from very few bigrams, so 2–3 letter input is unreliable: roughly 11–16% of common 2–3 letter English words (such as `"ok"`, `"SQL"`, `"UX"`, or `"hmm"`) are flagged as gibberish, versus under 2% from 4 letters up. Words with rare letter pairs (such as `"rhythm"`) can also be flagged, while keyboard patterns with common pairs (such as `"qwerty"`) can pass.
 
 ## Migrating from 0.x
 
