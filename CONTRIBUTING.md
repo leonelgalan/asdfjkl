@@ -21,6 +21,7 @@ cd asdfjkl
 
 ```bash
 pnpm test              # Lint (Biome), build dist/, typecheck (tsc), and run node:test suite
+pnpm run build         # Retrain model and bundle dist/ with tsdown (test:coverage, test:pack, and check:pkg test dist/)
 pnpm run test:coverage # Run unit/CLI tests with Node's built-in coverage thresholds
 pnpm run test:pack     # Pack tarball and verify ESM, CJS, CLI, TS, and browser safety
 pnpm run check:pkg     # Run publint and @arethetypeswrong/cli against the packed package
@@ -28,9 +29,10 @@ pnpm run lint          # Run Biome checks (lint + format + import sorting)
 pnpm run format        # Auto-fix formatting and safe Biome checks
 pnpm run typecheck     # Run strict TypeScript checking (tsc --noEmit)
 pnpm run train         # Retrain src/model.generated.ts from data/
-pnpm run build         # Retrain model and bundle dist/ with tsdown
 ./dist/cli.mjs "asdfjkl"  # Test the built CLI locally
 ```
+
+`pnpm install` builds `dist/` through the `prepare` script. If you install with `--ignore-scripts`, or change `src/` or `data/`, run `pnpm run build` before the commands that test `dist/`.
 
 If you use `mise`, you can also run `mise run setup`.
 

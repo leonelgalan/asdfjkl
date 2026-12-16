@@ -38,9 +38,10 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
-      - name: Install, lint, typecheck, and test
+      - name: Install, build, lint, typecheck, and test
         run: |
           pnpm install --frozen-lockfile
+          pnpm run build
           pnpm run lint
           pnpm run typecheck
           pnpm run test:coverage

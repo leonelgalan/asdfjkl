@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -134,5 +134,22 @@ describe('asdfjkl CLI', () => {
     const empty = runCli(['--stdin', '--exit-code'], { input: '' })
     assert.equal(empty.status, 0)
     assert.equal(empty.stdout, '')
+  })
+
+  it('exits quietly when stdout is closed early (EPIPE)', async () => {
+    const child = spawn(process.execPath, [CLI_PATH, '--stdin'], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    let stderr = ''
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk
+    })
+    child.stdout.once('data', () => child.stdout.destroy())
+    child.stdin.on('error', () => {})
+    child.stdin.end('Hello World!\n'.repeat(200_000))
+
+    const status = await new Promise((resolve) => child.on('close', resolve))
+    assert.equal(stderr, '')
+    assert.equal(status, 0)
   })
 })
