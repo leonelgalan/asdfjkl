@@ -15,12 +15,13 @@ const pkg = JSON.parse(
   readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'),
 )
 
-function runCli(args, cwd = os.tmpdir()) {
+function runCli(args, { cwd = os.tmpdir(), input } = {}) {
   try {
     const stdout = execFileSync(process.execPath, [CLI_PATH, ...args], {
       cwd,
+      input,
       encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [input !== undefined ? 'pipe' : 'ignore', 'pipe', 'pipe'],
     })
     return { status: 0, stdout, stderr: '' }
   } catch (error) {
@@ -79,5 +80,59 @@ describe('asdfjkl CLI', () => {
     assert.notEqual(runCli(['--unknown']).status, 0)
     assert.notEqual(runCli(['--try', 'foo', 'bar']).status, 0)
     assert.notEqual(runCli(['foo', 'bar']).status, 0)
+    assert.notEqual(runCli(['--stdin', 'foo']).status, 0)
+    assert.notEqual(runCli(['--stdin', '--try', 'foo']).status, 0)
+  })
+
+  it('supports --json output with text, gibberish, and score', () => {
+    const res = runCli(['--json', 'asdfjkl'])
+    assert.equal(res.status, 0)
+    const parsed = JSON.parse(res.stdout.trim())
+    assert.equal(parsed.text, 'asdfjkl')
+    assert.equal(parsed.gibberish, true)
+    assert.equal(typeof parsed.score, 'number')
+    assert.equal(Number.isFinite(parsed.score), true)
+  })
+
+  it('supports --exit-code (exits 1 on gibberish, 0 on valid English)', () => {
+    const bad = runCli(['--exit-code', 'asdfjkl'])
+    assert.equal(bad.status, 1)
+    assert.equal(bad.stdout.trim(), 'Result for "asdfjkl": true')
+
+    const good = runCli(['--exit-code', 'Hello World!'])
+    assert.equal(good.status, 0)
+    assert.equal(good.stdout.trim(), 'Result for "Hello World!": false')
+  })
+
+  it('supports --stdin line-by-line, combining with --json and --exit-code', () => {
+    const plain = runCli(['--stdin'], { input: 'Hello World!\nasdfjkl\n' })
+    assert.equal(plain.status, 0)
+    assert.deepEqual(plain.stdout.trim().split('\n'), [
+      'Result for "Hello World!": false',
+      'Result for "asdfjkl": true',
+    ])
+
+    const jsonExit = runCli(['--stdin', '--json', '--exit-code'], {
+      input: 'Hello World!\nasdfjkl\n',
+    })
+    assert.equal(jsonExit.status, 1)
+    const rows = jsonExit.stdout
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+    assert.equal(rows.length, 2)
+    assert.equal(rows[0].text, 'Hello World!')
+    assert.equal(rows[0].gibberish, false)
+    assert.equal(rows[1].text, 'asdfjkl')
+    assert.equal(rows[1].gibberish, true)
+
+    const allGood = runCli(['--stdin', '--exit-code'], {
+      input: 'Hello World!\nThe quick brown fox\n',
+    })
+    assert.equal(allGood.status, 0)
+
+    const empty = runCli(['--stdin', '--exit-code'], { input: '' })
+    assert.equal(empty.status, 0)
+    assert.equal(empty.stdout, '')
   })
 })

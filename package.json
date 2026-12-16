@@ -1,6 +1,6 @@
 {
   "name": "asdfjkl",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Determines if text contains gibberish.",
   "type": "module",
   "engines": {
@@ -10,6 +10,13 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.cts",
+  "typesVersions": {
+    "*": {
+      "train": [
+        "./dist/train.d.cts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "import": {
@@ -54,7 +61,7 @@
     "test": "pnpm run lint && pnpm run build && pnpm run typecheck && node --test \"test/*.test.mjs\"",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 --test-coverage-include=\"dist/**\" \"test/*.test.mjs\"",
     "test:pack": "node scripts/test-pack.mjs",
-    "check:pkg": "publint --strict && attw --pack . --profile node16",
+    "check:pkg": "publint --strict && attw --pack .",
     "prepare": "pnpm run build && lefthook install"
   },
   "repository": {
@@ -77,9 +84,6 @@
   ],
   "author": "Leonel Galán <leonelgalan@gmail.com>",
   "license": "MIT",
-  "dependencies": {
-    "commander": "^15.1.0"
-  },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",
     "@biomejs/biome": "^2.6.11",

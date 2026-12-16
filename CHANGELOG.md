@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+### Added
+
+- Opt-in scriptable CLI flags: `--json` (`{ text, gibberish, score }` per input), `--stdin` (evaluate one line per input line without implicit stdin reading), and `--exit-code` (exit `1` when any evaluated input is gibberish).
+- `typesVersions` mapping in `package.json` so `asdfjkl/train` resolves types cleanly under legacy TypeScript `node10` module resolution.
+
+### Changed
+
+- Replaced `commander` in the CLI with Node's built-in `node:util` `parseArgs`, removing the last runtime dependency so `asdfjkl` is now zero-dependency.
+
 ## [1.0.0] - 2026-12-14
 
 ### Breaking Changes
@@ -41,5 +52,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Legacy Babel + CommonJS release (0.0.1–0.0.7 were published prior to git tagging).
 
-[Unreleased]: https://github.com/leonelgalan/asdfjkl/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/leonelgalan/asdfjkl/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/leonelgalan/asdfjkl/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/leonelgalan/asdfjkl/releases/tag/v1.0.0
