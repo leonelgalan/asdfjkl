@@ -88,14 +88,6 @@ export function computeAverageTransitionProbability(
   return Math.exp(logProbabilitySum / (transitionCount || 1))
 }
 
-export function averageTransitionProbability(
-  text: string,
-  probabilityMatrix: readonly (readonly number[])[],
-): number {
-  validateMatrix(probabilityMatrix)
-  return computeAverageTransitionProbability(text, probabilityMatrix)
-}
-
 export function createDetector(
   model: GibberishModel,
 ): (text: string) => boolean {

@@ -89,6 +89,11 @@ if (inputModes === 0) {
   process.exit(0)
 }
 
+process.stdout.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EPIPE') process.exit()
+  throw error
+})
+
 function evaluateAndPrint(text: string): boolean {
   const gibberish = asdfjkl(text)
   if (values.json) {

@@ -36,6 +36,7 @@ jobs:
       - name: Install and verify
         run: |
           pnpm install --frozen-lockfile
+          pnpm run build
           pnpm run lint
           pnpm run typecheck
           pnpm run test:coverage

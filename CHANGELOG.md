@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- CLI no longer crashes with an unhandled `EPIPE` error when its output is closed early (for example `asdfjkl --stdin < words.txt | head -1`).
+- README `--json` example now shows the score the built-in model actually returns.
+
+### Changed
+
+- README documents that custom matrices hold natural-log probabilities and quantifies how unreliable 2–3 letter input is.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added
